@@ -1,5 +1,7 @@
 (function () {
     var appStoreUrl = "https://apps.apple.com/us/app/flavr-recipes-meal-planning/id6756181978";
+    var supabaseUrl = "https://xmdcsandpneuqkxrarzm.supabase.co";
+    var supabasePublicKey = "sb_publishable_oyDN9wvcAAbwsIirWsbxBA_iPzMFcPw";
 
     function buildPath(rootPath, target) {
         if (!rootPath || rootPath === ".") {
@@ -16,6 +18,15 @@
 
     var headerTarget = document.querySelector("[data-shared-header]");
     if (headerTarget) {
+        headerTarget.insertAdjacentHTML(
+            "beforebegin",
+            '<aside id="flavr-announcement" hidden role="region" aria-label="Flavr announcement" aria-live="polite">' +
+                '<strong id="flavr-announcement-title"></strong>' +
+                '<span id="flavr-announcement-message"></span>' +
+                '<code id="flavr-announcement-promo" hidden></code>' +
+                '<button id="flavr-announcement-close" type="button" aria-label="Dismiss announcement">&times;</button>' +
+            '</aside>'
+        );
         headerTarget.innerHTML =
             '<header>' +
                 '<nav>' +
@@ -96,6 +107,120 @@
         window.addEventListener("scroll", updateNavigationOnScroll, { passive: true });
         window.addEventListener("resize", updateNavigationOnScroll);
         window.addEventListener("scrollend", finishAnchorNavigation);
+
+        var announcementBanner = document.getElementById("flavr-announcement");
+        var announcementDismissedKey = "flavr-dismissed-announcement";
+        var activeAnnouncements = [];
+
+        function updateAnnouncementOffset() {
+            var height = announcementBanner.hidden ? 0 : announcementBanner.offsetHeight;
+            document.documentElement.style.setProperty("--flavr-announcement-height", height + "px");
+        }
+
+        function getDismissedAnnouncementIds() {
+            try {
+                var stored = window.localStorage.getItem(announcementDismissedKey);
+                if (!stored) {
+                    return [];
+                }
+                try {
+                    var parsed = JSON.parse(stored);
+                    if (Array.isArray(parsed)) {
+                        return parsed.filter(function (id) { return typeof id === "string"; });
+                    }
+                    return typeof parsed === "string" ? [parsed] : [];
+                } catch (_error) {
+                    return [stored];
+                }
+            } catch (error) {
+                console.error("Could not read dismissed announcement:", error);
+                return [];
+            }
+        }
+
+        var dismissedAnnouncementIds = getDismissedAnnouncementIds();
+
+        function renderAnnouncementBanner() {
+            var now = Date.now();
+            var announcement = activeAnnouncements.find(function (item) {
+                return !dismissedAnnouncementIds.includes(String(item.id)) &&
+                    Date.parse(item.starts_at) <= now &&
+                    now < Date.parse(item.ends_at);
+            });
+            if (!announcement) {
+                announcementBanner.hidden = true;
+                delete announcementBanner.dataset.announcementId;
+                updateAnnouncementOffset();
+                return;
+            }
+
+            announcementBanner.dataset.announcementId = announcement.id;
+            document.getElementById("flavr-announcement-title").textContent = announcement.title || "";
+            document.getElementById("flavr-announcement-message").textContent = announcement.message || "";
+            var promo = document.getElementById("flavr-announcement-promo");
+            promo.textContent = announcement.promo_code ? "Code: " + announcement.promo_code : "";
+            promo.hidden = !announcement.promo_code;
+            announcementBanner.hidden = false;
+            updateAnnouncementOffset();
+        }
+
+        document.getElementById("flavr-announcement-close").addEventListener("click", function () {
+            try {
+                var announcementId = announcementBanner.dataset.announcementId;
+                if (announcementId && !dismissedAnnouncementIds.includes(announcementId)) {
+                    dismissedAnnouncementIds.push(announcementId);
+                    window.localStorage.setItem(announcementDismissedKey, JSON.stringify(dismissedAnnouncementIds));
+                }
+            } catch (error) {
+                console.error("Could not save dismissed announcement:", error);
+            }
+            renderAnnouncementBanner();
+        });
+
+        window.addEventListener("resize", updateAnnouncementOffset);
+
+        function refreshAnnouncements() {
+            var now = new Date().toISOString();
+            var announcementParams = new URLSearchParams({
+                select: "id,title,message,promo_code,target_platforms,starts_at,ends_at",
+                status: "eq.published",
+                target_platforms: "cs.{web}",
+                starts_at: "lte." + now,
+                ends_at: "gt." + now,
+                order: "starts_at.desc"
+            });
+
+            fetch(supabaseUrl + "/rest/v1/announcement_versions?" + announcementParams.toString(), {
+                headers: {
+                    apikey: supabasePublicKey,
+                    Authorization: "Bearer " + supabasePublicKey,
+                    "Accept-Profile": "public"
+                }
+            })
+                .then(function (response) {
+                    if (!response.ok) {
+                        throw new Error("Announcement request failed (" + response.status + ")");
+                    }
+                    return response.json();
+                })
+                .then(function (rows) {
+                    if (!Array.isArray(rows)) {
+                        throw new Error("Invalid announcements response");
+                    }
+                    activeAnnouncements = rows;
+                    renderAnnouncementBanner();
+                })
+                .catch(function (error) {
+                    console.error("Could not load website announcement:", error);
+                    renderAnnouncementBanner();
+                });
+        }
+
+        refreshAnnouncements();
+        window.setInterval(function () {
+            renderAnnouncementBanner();
+            refreshAnnouncements();
+        }, 60000);
     }
 
     var footerTarget = document.querySelector("[data-shared-footer]");
