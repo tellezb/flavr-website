@@ -36,10 +36,9 @@
                     '</a>' +
                     '<ul class="nav-links">' +
                         '<li><a href="' + homePath + '#what-is-flavr">What Is Flavr?</a></li>' +
-                        '<li><a href="' + homePath + '#why">Why It\'s Different</a></li>' +
                         '<li><a href="' + homePath + '#features">Features</a></li>' +
-                        '<li><a href="' + homePath + '#about">About</a></li>' +
                         '<li><a href="' + homePath + '#plans">Pricing</a></li>' +
+                        '<li><a href="' + homePath + '#about">About</a></li>' +
                     '</ul>' +
                     '<a class="nav-cta" href="' + homePath + '#early-access">Download Free</a>' +
                 '</nav>' +
