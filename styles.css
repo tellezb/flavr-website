@@ -224,13 +224,9 @@ nav {
 
 .hero-content h1 {
     font-size: 3.5rem;
-    margin-bottom: 0.5rem;
+    line-height: 1.15;
+    margin-bottom: 1.25rem;
     animation: fadeInUp 1s ease 0.1s both;
-}
-
-.hero-title-secondary {
-    display: inline-block;
-    font-size: 0.85em;
 }
 
 .hero-subtitle {
@@ -239,13 +235,6 @@ nav {
     font-weight: 600;
     opacity: 0.95;
     animation: fadeInUp 1s ease 0.15s both;
-}
-
-.tagline {
-    font-size: 1.5rem;
-    margin-bottom: 1rem;
-    opacity: 0.95;
-    animation: fadeInUp 1s ease 0.2s both;
 }
 
 .hero-description {
@@ -1423,10 +1412,6 @@ footer a:hover {
 
     .hero-subtitle {
         font-size: 1.4rem;
-    }
-
-    .tagline {
-        font-size: 1.2rem;
     }
 
     .cta-buttons {
